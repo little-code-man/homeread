@@ -1,0 +1,5 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class com.homeread.app.data.remote.** { *; }
+-keep class org.readium.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn java.awt.**

@@ -1,0 +1,88 @@
+services:
+  homeread-mysql:
+    image: ${MYSQL_IMAGE:-mysql:8.0}
+    container_name: homeread-mysql
+    restart: unless-stopped
+    mem_limit: 450m
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: homeread
+      MYSQL_USER: homeread
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - /data/homeread/mysql:/var/lib/mysql
+      - /data/homeread/conf/my.cnf:/etc/mysql/conf.d/homeread.cnf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  homeread-server:
+    build:
+      context: /data/homeread/build
+      dockerfile: Dockerfile.server
+    image: homeread-server:latest
+    container_name: homeread-server
+    restart: unless-stopped
+    mem_limit: 850m
+    depends_on:
+      homeread-mysql:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: prod
+      MYSQL_HOST: homeread-mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: homeread
+      MYSQL_USER: homeread
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      HOMEREAD_JWT_SECRET: ${HOMEREAD_JWT_SECRET}
+      HOMEREAD_ADMIN_USERNAME: ${HOMEREAD_ADMIN_USERNAME:-admin}
+      HOMEREAD_ADMIN_PASSWORD: ${HOMEREAD_ADMIN_PASSWORD:-HomeRead@2025}
+      HOMEREAD_STORAGE_DIR: /data/homeread/storage
+      HOMEREAD_LOG_DIR: /data/homeread/logs
+      HOMEREAD_USE_NGINX_ACCEL: "true"
+    volumes:
+      - /data/homeread/storage:/data/homeread/storage
+      - /data/homeread/logs:/data/homeread/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  homeread-nginx:
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
+    container_name: homeread-nginx
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      homeread-server:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - /data/homeread/conf/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /data/homeread/admin-dist:/usr/share/nginx/html/admin:ro
+      - /data/homeread/storage:/data/homeread/storage:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

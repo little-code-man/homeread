@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 初期支持连接阿里云 ECS 公网 IP 或局域网调试地址；未来绑定备案域名开启 HTTPS 后可改为 cleartextTrafficPermitted="false" -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -13,8 +13,9 @@
 ├── docs/                # 需求文档与架构设计文档
 ├── homeread-server/     # Java 21 + Spring Boot 3.4 后端服务（MyBatis-Plus + MySQL 8 + Flyway）
 ├── homeread-admin/      # Vue 3 + TypeScript + Element Plus 管理员 Web 后台
-├── homeread-android/    # （后续阶段）Kotlin + Jetpack Compose Android 原生阅读 App
-└── deploy/              # （后续阶段）Docker Compose、Nginx、MySQL 2G 调优配置与部署脚本
+├── homeread-android/    # Kotlin + Jetpack Compose Android 原生阅读 App（Readium 3.1 + PDF 自动切白边）
+├── .github/workflows/   # GitHub Actions 云端自动打包 Android APK
+└── deploy/              # MySQL 2G 调优、ECS 初始化脚本与（阶段六）完整 Docker Compose 部署套件
 ```
 
 ## 本地快速启动（开发环境）
