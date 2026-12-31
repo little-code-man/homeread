@@ -22,8 +22,10 @@ homeread-android/app/build/
 homeread-android/local.properties
 
 # Local runtime storage & secrets
-storage/
+/storage/
+/homeread-server/logs/
 deploy/.env
+homeread-server/src/main/resources/application-local.yml
 *.jks
 *.keystore
 *.pem

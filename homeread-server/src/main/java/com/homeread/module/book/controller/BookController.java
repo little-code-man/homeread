@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.util.Locale;
 
@@ -76,7 +77,7 @@ public class BookController {
 
     @Operation(summary = "下载电子书文件（生产走 Nginx X-Accel-Redirect，支持 HTTP 206 断点续传）")
     @GetMapping("/{id}/download")
-    public ResponseEntity<?> download(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
+    public ResponseEntity<StreamingResponseBody> download(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
         Book book = bookService.getVisibleBookOrThrow(id);
         if (book.getStatus() != BookStatus.READY || book.getFilePath() == null) {
             throw new BusinessException(ErrorCode.BOOK_NOT_READY);
@@ -91,7 +92,7 @@ public class BookController {
 
     @Operation(summary = "获取轻量化封面缩略图（<30KB，支持强缓存）")
     @GetMapping("/{id}/cover")
-    public ResponseEntity<?> cover(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
+    public ResponseEntity<StreamingResponseBody> cover(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
         Book book = bookService.getVisibleBookOrThrow(id);
         if (book.getCoverPath() == null || book.getCoverPath().isBlank()) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "该书籍暂无封面");

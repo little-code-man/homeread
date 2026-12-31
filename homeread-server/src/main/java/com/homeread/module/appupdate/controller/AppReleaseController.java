@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @Tag(name = "Android App 应用内自更新")
 @RestController
@@ -29,7 +30,7 @@ public class AppReleaseController {
 
     @Operation(summary = "下载指定版本的 Android APK（支持断点续传）")
     @GetMapping("/releases/{id}/download")
-    public ResponseEntity<?> downloadApk(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
+    public ResponseEntity<StreamingResponseBody> downloadApk(@PathVariable Long id, @RequestHeader HttpHeaders requestHeaders) {
         AppRelease release = appReleaseService.requireById(id);
         return fileDownloadHelper.buildDownloadResponse(
                 release.getApkPath(),
