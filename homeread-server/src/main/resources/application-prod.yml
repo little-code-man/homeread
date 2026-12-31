@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:homeread-mysql}:${MYSQL_PORT:3306}/${MYSQL_DB:homeread}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:homeread}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      idle-timeout: 300000
+
+homeread:
+  storage:
+    root-dir: /data/homeread/storage
+    use-nginx-accel: true
+
+# 生产环境关闭 Swagger 暴露面
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.homeread: INFO

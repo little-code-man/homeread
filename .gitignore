@@ -1,0 +1,30 @@
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Java / Maven
+homeread-server/target/
+*.log
+
+# Node / Vue
+homeread-admin/node_modules/
+homeread-admin/dist/
+homeread-admin/.env.local
+homeread-admin/.env.*.local
+
+# Android / Gradle (reserved)
+homeread-android/.gradle/
+homeread-android/build/
+homeread-android/app/build/
+homeread-android/local.properties
+
+# Local runtime storage & secrets
+storage/
+deploy/.env
+*.jks
+*.keystore
+*.pem
+*.key
