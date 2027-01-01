@@ -32,7 +32,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import org.readium.r2.navigator.DirectionalNavigationAdapter
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -46,6 +45,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.SearchService
+import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
@@ -246,15 +246,21 @@ class ReaderActivity : FragmentActivity() {
             )
         )
 
-        val asset = assetRetriever.retrieve(bookFile).getOrElse {
-            Toast.makeText(this, "无法读取 EPUB 文件，请重新下载", Toast.LENGTH_LONG).show()
-            finish()
-            return
+        val asset = when (val assetResult = assetRetriever.retrieve(bookFile)) {
+            is Try.Success -> assetResult.value
+            is Try.Failure -> {
+                Toast.makeText(this, "无法读取 EPUB 文件，请重新下载", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
         }
-        val publication = opener.open(asset, allowUserInteraction = false).getOrElse {
-            Toast.makeText(this, "EPUB 解析失败", Toast.LENGTH_LONG).show()
-            finish()
-            return
+        val publication = when (val openResult = opener.open(asset, allowUserInteraction = false)) {
+            is Try.Success -> openResult.value
+            is Try.Failure -> {
+                Toast.makeText(this, "EPUB 解析失败", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
         }
         epubPublication = publication
 
@@ -281,11 +287,16 @@ class ReaderActivity : FragmentActivity() {
         val navigator = supportFragmentManager.findFragmentByTag(EPUB_FRAGMENT_TAG) as? EpubNavigatorFragment
         epubNavigator = navigator
         if (navigator != null) {
-            // 左右边缘轻点翻页 + 中间轻点唤出/隐藏阅读菜单
-            navigator.addInputListener(DirectionalNavigationAdapter(navigator))
+            // 左右 25% 边缘轻点翻页，中间 50% 轻点唤出/隐藏阅读菜单
             navigator.addInputListener(object : InputListener {
                 override fun onTap(event: TapEvent): Boolean {
-                    showChromeState.value = !showChromeState.value
+                    val width = (navigator.view?.width ?: resources.displayMetrics.widthPixels).coerceAtLeast(1)
+                    val ratio = event.point.x / width.toFloat()
+                    when {
+                        !showChromeState.value && ratio < 0.25f -> navigator.goBackward(animated = true)
+                        !showChromeState.value && ratio > 0.75f -> navigator.goForward(animated = true)
+                        else -> showChromeState.value = !showChromeState.value
+                    }
                     return true
                 }
             })
@@ -460,10 +471,14 @@ class ReaderActivity : FragmentActivity() {
                     return@launch
                 }
                 val hits = mutableListOf<ReaderSearchHit>()
-                val iterator = service.search(query).getOrNull()
-                if (iterator != null) {
-                    var page = iterator.next().getOrNull()
-                    while (page != null && hits.size < 100) {
+                val iterator = service.search(query)
+                try {
+                    while (hits.size < 100) {
+                        val pageResult = iterator.next()
+                        val page = when (pageResult) {
+                            is Try.Success -> pageResult.value
+                            is Try.Failure -> null
+                        } ?: break
                         for (loc in page.locators) {
                             if (hits.size >= 100) break
                             val snippet = listOfNotNull(
@@ -479,8 +494,8 @@ class ReaderActivity : FragmentActivity() {
                                 )
                             )
                         }
-                        page = iterator.next().getOrNull()
                     }
+                } finally {
                     iterator.close()
                 }
                 searchingState.value = false
