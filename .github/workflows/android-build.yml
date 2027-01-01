@@ -34,9 +34,11 @@ jobs:
         run: |
           set -o pipefail
           if ! gradle assembleDebug --no-daemon --console=plain 2>&1 | tee build.log; then
-            grep -E '^(e: |FAILURE:|> |Caused by:|Execution failed)' build.log | head -n 30 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            ERRORS=$(grep -E '^(e: |FAILURE:|Caused by:|Execution failed|Could not )' build.log | head -n 40 | tr '\n' '|')
+            if [ -z "$ERRORS" ]; then
+              ERRORS=$(tail -n 30 build.log | tr '\n' '|')
+            fi
+            echo "::error::BUILD_ERRORS: $ERRORS"
             exit 1
           fi
 
